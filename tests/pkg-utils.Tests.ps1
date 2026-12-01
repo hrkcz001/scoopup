@@ -224,3 +224,4 @@ Write-Host 'PASS: missing configuration'
 Remove-Item $fixture -Recurse -Force -ErrorAction SilentlyContinue
 $env:PATH = $oldPath
 Remove-Item $commandFixture -Recurse -Force -ErrorAction SilentlyContinue
+$global:LASTEXITCODE = 0
