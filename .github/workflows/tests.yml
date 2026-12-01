@@ -1,0 +1,17 @@
+name: Tests
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  unit:
+    runs-on: windows-latest
+    strategy:
+      matrix:
+        shell: [pwsh, powershell]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Regression and module tests
+        shell: ${{ matrix.shell }}
+        run: |
+          ./tests/pkg-utils.Tests.ps1
+          ./tests/module.Tests.ps1
