@@ -1,5 +1,11 @@
 # Regression tests run without installing or updating any packages.
 $ErrorActionPreference = 'Stop'
+# Supply only an inert external entrypoint for the encoded elevation command.
+$commandFixture = Join-Path $([IO.Path]::GetTempPath()) ('sup-command-' + [guid]::NewGuid())
+New-Item $commandFixture -ItemType Directory -Force | Out-Null
+Set-Content (Join-Path $commandFixture 'scoop.ps1') 'throw "Unit tests must never execute this entrypoint"'
+$oldPath = $env:PATH
+$env:PATH = "$commandFixture;$oldPath"
 . (Join-Path $PSScriptRoot '..\ScoopUP.ps1')
 function Assert($Condition, [string]$Message) { if (-not $Condition) { throw $Message } }
 
@@ -21,7 +27,6 @@ function Test-SupAdmin { $false }
 
 # --- manifest detection, against a synthetic bucket, not the real one
 $fixture = Join-Path $([IO.Path]::GetTempPath()) ('sup-tests-' + [guid]::NewGuid())
-Remove-Item $fixture -Recurse -Force -ErrorAction SilentlyContinue
 New-Item (Join-Path $fixture 'np\bucket') -ItemType Directory -Force | Out-Null
 New-Item (Join-Path $fixture 'main\bucket') -ItemType Directory -Force | Out-Null
 Set-Content (Join-Path $fixture 'np\bucket\needs.json') '{"pre_install":["if (!(is_admin)) { error \"needs admin\" }"]}'
@@ -217,3 +222,5 @@ $output = (sup -a 6>&1 | Out-String)
 Assert ($output -match 'not defined') 'Missing configuration must be explained'
 Write-Host 'PASS: missing configuration'
 Remove-Item $fixture -Recurse -Force -ErrorAction SilentlyContinue
+$env:PATH = $oldPath
+Remove-Item $commandFixture -Recurse -Force -ErrorAction SilentlyContinue
