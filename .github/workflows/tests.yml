@@ -1,17 +1,26 @@
 name: Tests
-on: [push, pull_request, workflow_dispatch]
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
-  unit:
+  pwsh:
     runs-on: windows-latest
-    strategy:
-      matrix:
-        shell: [pwsh, powershell]
     steps:
       - uses: actions/checkout@v4
-      - name: Regression and module tests
-        shell: ${{ matrix.shell }}
+      - name: Regression and module tests (PowerShell 7)
+        shell: pwsh
+        run: |
+          ./tests/pkg-utils.Tests.ps1
+          ./tests/module.Tests.ps1
+  powershell:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Regression and module tests (Windows PowerShell 5.1)
+        shell: powershell
         run: |
           ./tests/pkg-utils.Tests.ps1
           ./tests/module.Tests.ps1
