@@ -89,6 +89,14 @@ Uninstall does not remove `$Global:ScoopSets` or your profile lines. Remove the
 import and alias lines yourself if uninstalling permanently. ScoopUP stores no
 bundle configuration or other data inside its installation directory.
 
+## Distribution preparation
+
+The module stays standalone and keeps user bundles in the host profile. Packaging
+tools can generate a candidate manifest for an explicit release host without
+changing the live bucket or installation. See [distribution and hub migration](docs/migration.md)
+for the storage contract, candidate generation, lifecycle checks and unresolved
+hosting decisions. No hub service or new distribution source is required at runtime.
+
 ## Development and tests
 
 ```powershell
@@ -96,6 +104,10 @@ pwsh -NoProfile -File tests/pkg-utils.Tests.ps1
 powershell -NoProfile -File tests/pkg-utils.Tests.ps1
 pwsh -NoProfile -File tests/module.Tests.ps1
 powershell -NoProfile -File tests/module.Tests.ps1
+pwsh -NoProfile -File tests/packaging.Tests.ps1
+powershell -NoProfile -File tests/packaging.Tests.ps1
+python -m unittest discover -s tests -p test_package_fixture.py -v
+python tests/package-fixture.py --scoop-root "$HOME/scoop/apps/scoop/current"
 # These require Scoop; neither changes installed applications:
 pwsh -NoProfile -File tests/sup-prefetch.Tests.ps1
 powershell -NoProfile -File tests/sup-prefetch.Tests.ps1
@@ -109,5 +121,7 @@ The HTTP fixture serves inert bytes on loopback and uses an isolated temporary
 Scoop tree/cache/config. It checks bounded parallelism, cache reuse, checksum
 failure and job cleanup under both shell versions. It never installs those bytes.
 Tests use the OS temporary directory (`TMPDIR`/`TEMP` where configured).
-Windows CI runs unit/module tests under both shells. Release ZIPs contain only
-runtime files, README and LICENSE, at the archive root.
+Windows CI runs unit/module, packaging and isolated install/update/uninstall tests
+under both shells. The package fixture copies Scoop core, serves release archives
+on loopback and preserves an external test profile across the real Scoop lifecycle.
+Release ZIPs contain only runtime files, README and LICENSE, at the archive root.

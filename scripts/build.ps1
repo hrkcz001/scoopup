@@ -1,7 +1,8 @@
+param([string]$OutputDirectory = (Join-Path (Split-Path $PSScriptRoot) 'dist'))
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
 $version = (Import-PowerShellDataFile (Join-Path $root 'ScoopUP.psd1')).ModuleVersion
-$dist = Join-Path $root 'dist'
+$dist = $OutputDirectory
 New-Item $dist -ItemType Directory -Force | Out-Null
 $zip = Join-Path $dist "scoopup-$version.zip"
 $payload = @('ScoopUP.psd1', 'ScoopUP.psm1', 'ScoopUP.ps1', 'sup', 'README.md', 'LICENSE') | ForEach-Object { Join-Path $root $_ }
