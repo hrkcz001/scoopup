@@ -10,17 +10,41 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Regression and module tests (PowerShell 7)
+      - uses: actions/checkout@v4
+        with:
+          repository: ScoopInstaller/Scoop
+          ref: fdd8f6a77e42e9650a53b0a6f033b92f263e6dc5
+          path: scoop-core
+      - name: Regression, module and packaging tests (PowerShell 7)
         shell: pwsh
         run: |
           ./tests/pkg-utils.Tests.ps1
           ./tests/module.Tests.ps1
+          ./tests/packaging.Tests.ps1
+      - name: Isolated Scoop package lifecycle (PowerShell 7)
+        shell: pwsh
+        run: |
+          python -m unittest discover -s tests -p test_package_fixture.py -v
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python tests/package-fixture.py --scoop-root ./scoop-core --shell pwsh
   powershell:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Regression and module tests (Windows PowerShell 5.1)
+      - uses: actions/checkout@v4
+        with:
+          repository: ScoopInstaller/Scoop
+          ref: fdd8f6a77e42e9650a53b0a6f033b92f263e6dc5
+          path: scoop-core
+      - name: Regression, module and packaging tests (Windows PowerShell 5.1)
         shell: powershell
         run: |
           ./tests/pkg-utils.Tests.ps1
           ./tests/module.Tests.ps1
+          ./tests/packaging.Tests.ps1
+      - name: Isolated Scoop package lifecycle (Windows PowerShell 5.1)
+        shell: powershell
+        run: |
+          python -m unittest discover -s tests -p test_package_fixture.py -v
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python tests/package-fixture.py --scoop-root ./scoop-core --shell powershell
