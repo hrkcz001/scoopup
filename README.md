@@ -1,127 +1,66 @@
+<img src="docs/images/icon.svg" alt="ScoopUP icon" width="64" height="64">
+
 # ScoopUP
 
-Scoop bundle management in your existing PowerShell session. Author: **Hermes**.
-MIT license; copyright Andrej Morozov.
+[![Scoop version](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fhrkcz001%2Fscoop_bucket%2Fmaster%2Fbucket%2Fscoopup.json&query=%24.version&label=Scoop&color=b6a16b&style=flat-square)](https://github.com/hrkcz001/scoop_bucket/blob/master/bucket/scoopup.json) [![Release](https://img.shields.io/github/v/release/hrkcz001/scoopup?style=flat-square&label=release)](https://github.com/hrkcz001/scoopup/releases) [![Tests](https://img.shields.io/github/actions/workflow/status/hrkcz001/scoopup/tests.yml?branch=main&label=Tests&style=flat-square)](https://github.com/hrkcz001/scoopup/actions/workflows/tests.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-555555?style=flat-square)](LICENSE)
 
-ScoopUP keeps the `sup` interface while letting Scoop manage its installation
-and upgrades. Requires Windows, PowerShell 5.1 or 7, and [Scoop](https://scoop.sh).
+Manage named Scoop package bundles in your PowerShell session. ScoopUP prefetches downloads in up to four jobs, then lets Scoop install and update packages sequentially. Requires Windows, PowerShell 5.1 or 7 and [Scoop](https://scoop.sh/).
 
-## Install
+## Installation
 
 ```powershell
 scoop bucket add hrkcz001 https://github.com/hrkcz001/scoop_bucket
 scoop install hrkcz001/scoopup
 ```
 
-Add the following to `$PROFILE` (or `~/.posh.ps1` if that is your profile):
+Add your bundles and module import to `$PROFILE`:
 
 ```powershell
-# YOU define the bundles. ScoopUP does not ship or overwrite personal sets.
 $Global:ScoopSets = @{ tools = @('main/git') }
 $scoopRoot = if ($env:SCOOP) { $env:SCOOP } else { Join-Path $HOME 'scoop' }
 Import-Module (Join-Path $scoopRoot 'apps/scoopup/current/ScoopUP.psd1')
 Set-Alias sup Invoke-ScoopUP
 ```
 
-`$Global:ScoopSets` controls bundle names and their package contents. Keep it in
-your host session: `sup` is an alias, not a subprocess shim. The stable `current`
-path follows Scoop upgrades. If you prefer dot-sourcing instead of a module:
-
-```powershell
-. (Join-Path $scoopRoot 'apps/scoopup/current/ScoopUP.ps1')
-Set-Alias sup Invoke-ScoopUP
-```
-
-Choose one load method. The module exports only `Invoke-ScoopUP`; dot-sourcing
-also places implementation helpers in your scope. Installation never edits any
-user's profile. Restart your shell after an upgrade, or import with `-Force`.
+No bundles are shipped and installation never edits your profile. `sup` is a session alias, not a subprocess. Restart PowerShell after upgrades, or reimport the module with `-Force`.
 
 ## Usage
 
 ```powershell
-sup                 # bundle names and counts; no network or Scoop calls
-sup -a              # all bundle contents
-sup tools -a        # one bundle's contents
-sup -s git          # exact bare package name across bundles (any bucket)
-sup -s main/git     # exact qualified name, case insensitive
-sup -s 'git*'       # explicit wildcard search
-sup tools -s git    # restrict membership search to a bundle
-sup tools           # refresh repositories, prefetch, update the bundle
-sup tools -i        # refresh, prefetch, install then update the whole bundle
-sup tools -e        # force app operations through sudo
-sup tools -n        # never elevate
+sup                 # List bundles and counts
+sup -a              # List all bundle contents
+sup tools -a        # Inspect one bundle
+sup -s git          # Exact package membership search
+sup -s 'git*'       # Explicit wildcard search
+sup tools           # Refresh repositories, prefetch, update
+sup tools -i        # Refresh, prefetch, install, then update
+sup tools -e        # Force app operations through sudo
+sup tools -n        # Never elevate
 ```
 
-Bundle names complete for both `sup` and `Invoke-ScoopUP`. Listing/search are
-read-only; they cannot be combined with `-i`, `-e`, or `-n`. `-e` and `-n` conflict.
+Search also accepts qualified names such as `main/git`. Bundle names complete for both `sup` and `Invoke-ScoopUP`. Listing and search make no Scoop or network calls and cannot combine with `-i`, `-e` or `-n`. `-e` and `-n` conflict.
 
-## Downloads and safety
+## Notes
 
-After an unelevated repository refresh, Scoop's own libraries select outdated,
-non-held apps and missing dependencies. Up to **four** child jobs run real
-`scoop download -u` commands. Scoop verifies hashes and owns the cache, which its
-later sequential installer reuses. Prefetch failure prevents app installation
-and updates (the repository refresh has already happened). Output remains text.
-ScoopUP uses internal Scoop APIs, so future Scoop changes may require an update.
+Scoop verifies hashes and owns the download cache. Prefetch failure blocks app changes, but the repository refresh has already happened. Explicit version pins and custom manifest entries use Scoop's sequential path. No rollback or cross-session cache lock is provided; avoid overlapping Scoop runs.
 
-`-i` retains Scoop's install-then-update semantics, not "install only missing".
-Explicit version pins and custom manifest entries bypass parallel prefetch and
-remain Scoop's sequential responsibility. No install/update rollback is offered.
-There is no cross-session cache lock; avoid concurrent overlapping Scoop runs.
+`-i` means install then update the bundle, not only install missing packages. Elevating from an ordinary shell requires an available `sudo` command; ScoopUP does not install it. Alternatively, start an elevated shell or use `-n` to prevent elevation. Elevation detection scans manifest text for `is_admin` or `RunAs`; this is a heuristic, not a security boundary. Repository updates stay unelevated. Only trust your configured buckets because Scoop can execute manifest hooks.
 
-For bucket-qualified apps, manifests containing `is_admin` or `RunAs` are detected
-as text, never executed for elevation decisions. This is a heuristic, not a
-security boundary. Such apps use `sudo` if needed; portable apps and repository
-updates stay unelevated. An already elevated shell does not nest sudo. `-e`
-requires `sudo`; `-n` lets Scoop report any missing permissions. Only trust your
-configured buckets: Scoop can execute their manifest hooks. ScoopUP never disables
-hash checking. Sync sets `$LASTEXITCODE` to 0 or 1; listing is intended for humans.
+ScoopUP stores no personal bundle data. To remove it, run `scoop uninstall scoopup` and remove the import/alias from your profile. Your bundle definitions remain yours.
 
-## Update and uninstall
-
-```powershell
-scoop update
-scoop update scoopup
-scoop uninstall scoopup
-```
-
-Uninstall does not remove `$Global:ScoopSets` or your profile lines. Remove the
-import and alias lines yourself if uninstalling permanently. ScoopUP stores no
-bundle configuration or other data inside its installation directory.
-
-## Distribution preparation
-
-The module stays standalone and keeps user bundles in the host profile. Packaging
-tools can generate a candidate manifest for an explicit release host without
-changing the live bucket or installation. See [distribution and hub migration](docs/migration.md)
-for the storage contract, candidate generation, lifecycle checks and unresolved
-hosting decisions. No hub service or new distribution source is required at runtime.
-
-## Development and tests
+## Development
 
 ```powershell
 pwsh -NoProfile -File tests/pkg-utils.Tests.ps1
-powershell -NoProfile -File tests/pkg-utils.Tests.ps1
 pwsh -NoProfile -File tests/module.Tests.ps1
-powershell -NoProfile -File tests/module.Tests.ps1
 pwsh -NoProfile -File tests/packaging.Tests.ps1
-powershell -NoProfile -File tests/packaging.Tests.ps1
-python -m unittest discover -s tests -p test_package_fixture.py -v
-python tests/package-fixture.py --scoop-root "$HOME/scoop/apps/scoop/current"
-# These require Scoop; neither changes installed applications:
-pwsh -NoProfile -File tests/sup-prefetch.Tests.ps1
-powershell -NoProfile -File tests/sup-prefetch.Tests.ps1
-python tests/sup-fixture.py
-# Optionally test an installed payload:
-python tests/sup-fixture.py --package-root "$HOME/scoop/apps/scoopup/current"
 pwsh -NoProfile -File scripts/build.ps1
 ```
 
-The HTTP fixture serves inert bytes on loopback and uses an isolated temporary
-Scoop tree/cache/config. It checks bounded parallelism, cache reuse, checksum
-failure and job cleanup under both shell versions. It never installs those bytes.
-Tests use the OS temporary directory (`TMPDIR`/`TEMP` where configured).
-Windows CI runs unit/module, packaging and isolated install/update/uninstall tests
-under both shells. The package fixture copies Scoop core, serves release archives
-on loopback and preserves an external test profile across the real Scoop lifecycle.
-Release ZIPs contain only runtime files, README and LICENSE, at the archive root.
+The [test workflow](.github/workflows/tests.yml) runs both PowerShell editions and isolated Scoop lifecycle fixtures. [Distribution and migration](docs/migration.md) covers packaging and profile ownership. ScoopUP uses internal Scoop APIs, so Scoop changes can require a module update.
+
+## License
+
+[MIT](LICENSE).
+
+Documentation edited with help from [Hermes Agent](https://github.com/NousResearch/hermes-agent).
